@@ -1,0 +1,43 @@
+-- 数据平台数据库初始化脚本（MySQL 首次启动时自动执行）
+USE data_platform;
+
+-- 分类目录表
+CREATE TABLE IF NOT EXISTS category (
+    id            INT AUTO_INCREMENT PRIMARY KEY,
+    category_id   VARCHAR(64)  NOT NULL UNIQUE COMMENT '分类唯一标识，如 library',
+    category_name VARCHAR(128) NOT NULL COMMENT '分类名称，如 图书馆',
+    description   TEXT         NULL COMMENT '分类说明',
+    parent_id     VARCHAR(64)  NULL COMMENT '父分类标识，支持二级',
+    created_at    DATETIME     DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    updated_at    DATETIME     DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间'
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='分类目录';
+
+-- 数据条目表
+CREATE TABLE IF NOT EXISTS data_item (
+    id           INT AUTO_INCREMENT PRIMARY KEY,
+    item_id      VARCHAR(64)  NOT NULL UNIQUE COMMENT '条目唯一标识',
+    category_id  VARCHAR(64)  NOT NULL COMMENT '所属分类标识',
+    item_type    VARCHAR(32)  NOT NULL DEFAULT 'structured' COMMENT 'structured/document/other',
+    tags         VARCHAR(255) NULL COMMENT '标签，逗号分隔',
+    content_ref  VARCHAR(255) NULL COMMENT '结构化表名或向量库文档ID',
+    created_at   DATETIME     DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    updated_at   DATETIME     DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    INDEX idx_category (category_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='数据条目';
+
+-- 授权关系表
+CREATE TABLE IF NOT EXISTS access_grant (
+    id          INT AUTO_INCREMENT PRIMARY KEY,
+    agent_id    VARCHAR(64) NOT NULL COMMENT 'Agent 标识',
+    category_id VARCHAR(64) NOT NULL COMMENT '被授权访问的分类标识',
+    grant_type  VARCHAR(16) NOT NULL DEFAULT 'own' COMMENT 'own(默认绑定)/cross(跨分类)',
+    granted_at  DATETIME    DEFAULT CURRENT_TIMESTAMP COMMENT '授权时间',
+    INDEX idx_agent (agent_id),
+    INDEX idx_category (category_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='授权关系';
+
+-- 初始化示例分类
+INSERT INTO category (category_id, category_name, description) VALUES
+    ('library', '图书馆', '图书、借阅、馆藏相关数据'),
+    ('ecommerce', '电商', '商品、订单、用户相关数据')
+ON DUPLICATE KEY UPDATE category_name = VALUES(category_name);

@@ -108,8 +108,11 @@ AI 数据中台要做的不是单纯聊天问答，而是：
 | 数据形式 | 结构化 + 非结构化混合 |
 | 分类方式 | 手动建分类为主，AI 辅助归类 |
 | 数据访问边界 | 默认隔离，可按需授权跨分类 |
-| 载体 / 技术栈 | Docker + MySQL（结构化数据）+ 向量库（知识/文档语义检索） |
+| 载体 / 技术栈 | Docker + MySQL（结构化数据）+ Qdrant 向量库（文档语义检索） |
 | Agent 形态 | 自建 Agent 应用，每个 Agent 绑定一个分类数据源 |
+| 后端 | FastAPI（Python） |
+| 前端 | Vue 3 + Element Plus |
+| Agent 框架 | LangChain + LangGraph |
 
 ### 3.2 设计目标
 
@@ -269,6 +272,61 @@ AI 数据中台要做的不是单纯聊天问答，而是：
 
 ---
 
+## 四·五、项目结构（已搭建骨架）
+
+> 当前已完成前后端与容器化骨架，分类 CRUD 已打通。
+
+```text
+data-middle-platform/
+├── docker-compose.yml          # MySQL + Qdrant 容器编排
+├── db/init.sql                 # 数据库初始化（分类/数据条目/授权关系三表）
+├── backend/                    # FastAPI 后端
+│   ├── requirements.txt
+│   ├── .env.example
+│   └── app/
+│       ├── main.py             # 应用入口（含 CORS）
+│       ├── core/config.py      # 配置（读取环境变量）
+│       ├── db/session.py       # SQLAlchemy 引擎与会话
+│       ├── models/             # Category / DataItem / AccessGrant
+│       ├── schemas/            # Pydantic 请求/响应模型
+│       └── api/categories.py   # 分类 CRUD 接口
+└── frontend/                   # Vue 3 + Element Plus 前端
+    ├── package.json
+    ├── vite.config.js          # 含 /api 代理到后端
+    ├── index.html
+    └── src/
+        ├── main.js             # 挂载 Element Plus
+        └── App.vue             # 分类管理页面（列表/新增/编辑/删除）
+```
+
+**已实现的接口（后端）**
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| GET | `/api/categories` | 查询全部分类 |
+| POST | `/api/categories` | 新增分类 |
+| PUT | `/api/categories/{category_id}` | 修改分类 |
+| DELETE | `/api/categories/{category_id}` | 删除分类 |
+
+**启动方式**
+
+```bash
+# 1. 启动数据库与向量库
+docker compose up -d
+
+# 2. 启动后端（backend 目录下）
+pip install -r requirements.txt
+uvicorn app.main:app --reload --port 8000
+
+# 3. 启动前端（frontend 目录下）
+npm install
+npm run dev
+```
+
+前端访问 http://localhost:5173 ，后端 API 文档 http://localhost:8000/docs 。
+
+---
+
 ## 五、搭建前需要确认的事项
 
 > 已根据本轮沟通确认的部分用 ✅ 标注，未确认的仍为 ☐。
@@ -282,9 +340,12 @@ AI 数据中台要做的不是单纯聊天问答，而是：
 | 5 | 技术载体 | Docker + MySQL（结构化）+ 向量库（文档语义检索） | ✅ |
 | 6 | Agent 形态 | 自建 Agent 应用，每个 Agent 绑定一个分类数据源 | ✅ |
 | 7 | 具体分类清单 | 首批要建哪些分类？目前已知「图书馆」「电商」，还有哪些？ | ☐ |
-| 8 | 向量库选型 | Qdrant / Milvus / Chroma 等，选哪个？ | ☐ |
-| 9 | Agent 开发框架 | 自建 Agent 用什么框架（如 LangChain、自研脚本等）？ | ☐ |
-| 10 | 运行环境 | 本地 Docker 是否已就绪？MySQL 版本、端口等是否有偏好？ | ☐ |
+| 8 | 向量库选型 | Qdrant（单容器轻量、原生 REST/gRPC、与 LangChain 集成成熟，个人使用最合适） | ✅ |
+| 9 | Agent 开发框架 | LangChain + LangGraph | ✅ |
+| 10 | 前端页面 | Vue 3 + Element Plus（分类增删改查 + 页面显示） | ✅ |
+| 11 | 后端 | FastAPI（Python，与 LangChain/LangGraph 同语言） | ✅ |
+| 12 | 数据规模 | 暂不确定；先搭骨架，后续按实际数据量评估 | ✅ |
+| 13 | 版本/部署细节 | MySQL 版本、端口、容器化细节后续再定 | ☐ |
 
 ---
 

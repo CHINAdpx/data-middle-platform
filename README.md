@@ -16,6 +16,37 @@
 | --- | --- | --- |
 | 2026-11-30 | 学习抖音第 24 集《AI 数据中台是什么？》，完成知识总结与架构设计初稿 | ✅ 完成 |
 | 2026-11-30 | 明确个人场景：多 Agent 分类数据平台，技术栈定为 Docker + MySQL + 向量库 | ✅ 完成 |
+| 2026-11-30 | 确定技术栈（FastAPI + Vue3/ElementPlus + Qdrant + LangChain/LangGraph），搭建前后端骨架与分类 CRUD | ✅ 完成 |
+
+## 技术栈
+
+- **后端**：FastAPI（Python）+ SQLAlchemy
+- **前端**：Vue 3 + Element Plus + Vite
+- **数据库**：MySQL 8.0（结构化数据）
+- **向量库**：Qdrant（文档语义检索，后续阶段接入）
+- **Agent 框架**：LangChain + LangGraph（后续阶段）
+- **容器**：Docker Compose
+
+## 目录结构
+
+```
+data-middle-platform/
+├── docker-compose.yml   # MySQL + Qdrant
+├── db/init.sql          # 数据库初始化
+├── backend/             # FastAPI 后端
+└── frontend/            # Vue3 + ElementPlus 前端
+```
+
+## 快速启动
+
+```bash
+docker compose up -d                    # 启动数据库与向量库
+cd backend && pip install -r requirements.txt && uvicorn app.main:app --reload --port 8000
+cd frontend && npm install && npm run dev
+```
+
+- 前端：http://localhost:5173
+- 后端 API 文档：http://localhost:8000/docs
 
 ## 核心结论速览
 
