@@ -8,7 +8,7 @@
 运行前准备：
 - 后端已启动（默认 http://127.0.0.1:8000）
 - 在平台上登记一个 Agent，拿到 agent_id 和 api_key，并给它授权分类
-- 设置环境变量 OPENAI_API_KEY（LLM）以及本文件下方的 AGENT_ID / AGENT_KEY
+- 设置环境变量 ZHIPU_API_KEY（智谱 key，LLM 用），以及 DMP_AGENT_ID / DMP_AGENT_KEY
 
 依赖：pip install langchain langchain-openai httpx
 """
@@ -23,6 +23,11 @@ from langchain_openai import ChatOpenAI
 PLATFORM_BASE = os.getenv("DMP_BASE_URL", "http://127.0.0.1:8000")
 AGENT_ID = os.getenv("DMP_AGENT_ID", "library_agent")       # 平台上登记的 Agent 标识
 AGENT_KEY = os.getenv("DMP_AGENT_KEY", "")                  # 创建 Agent 时返回的明文 api_key
+
+# ---- 智谱 GLM（OpenAI 兼容，LLM 用）----
+ZHIPU_API_KEY = os.getenv("ZHIPU_API_KEY", "")
+ZHIPU_BASE_URL = "https://open.bigmodel.cn/api/paas/v4"
+LLM_MODEL = os.getenv("DMP_LLM_MODEL", "glm-4-flash")
 
 
 def _headers() -> dict:
@@ -65,7 +70,12 @@ def semantic_search(query: str) -> str:
 
 def build_agent():
     """构建一个带工具的 LangChain Agent。"""
-    llm = ChatOpenAI(model="gpt-4o-mini", temperature=0)
+    llm = ChatOpenAI(
+        model=LLM_MODEL,
+        api_key=ZHIPU_API_KEY,
+        base_url=ZHIPU_BASE_URL,
+        temperature=0,
+    )
     tools = [fetch_authorized_items, semantic_search]
     return llm.bind_tools(tools), tools
 
@@ -109,6 +119,9 @@ def ask(question: str) -> str:
 
 
 if __name__ == "__main__":
+    if not ZHIPU_API_KEY:
+        print("请先设置 ZHIPU_API_KEY 环境变量（智谱 key，LLM 用）")
+        raise SystemExit(1)
     if not AGENT_KEY:
         print("请先设置 DMP_AGENT_KEY 环境变量（创建 Agent 时返回的 api_key）")
         raise SystemExit(1)

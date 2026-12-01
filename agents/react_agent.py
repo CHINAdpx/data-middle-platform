@@ -4,6 +4,11 @@
 标准 ReAct 循环：模型可以反复决定「调工具 → 观察结果 → 再调工具」，
 直到得到最终答案。这是多 Agent 数据中台消费端的推荐范式。
 
+运行前准备：
+- 后端已启动（默认 http://127.0.0.1:8000）
+- 在平台上登记 Agent，拿到 agent_id + api_key，并授权分类
+- 设置环境变量 ZHIPU_API_KEY（智谱 key，LLM 用），以及 DMP_AGENT_ID / DMP_AGENT_KEY
+
 依赖：pip install langchain langchain-openai langgraph httpx
 """
 import os
@@ -18,6 +23,10 @@ from langgraph.prebuilt import ToolNode
 PLATFORM_BASE = os.getenv("DMP_BASE_URL", "http://127.0.0.1:8000")
 AGENT_ID = os.getenv("DMP_AGENT_ID", "library_agent")
 AGENT_KEY = os.getenv("DMP_AGENT_KEY", "")
+
+ZHIPU_API_KEY = os.getenv("ZHIPU_API_KEY", "")
+ZHIPU_BASE_URL = "https://open.bigmodel.cn/api/paas/v4"
+LLM_MODEL = os.getenv("DMP_LLM_MODEL", "glm-4-flash")
 
 
 def _headers() -> dict:
@@ -59,7 +68,12 @@ def semantic_search(query: str) -> str:
 
 def build_graph():
     """构建 ReAct 循环图：model ⇄ tools。"""
-    llm = ChatOpenAI(model="gpt-4o-mini", temperature=0)
+    llm = ChatOpenAI(
+        model=LLM_MODEL,
+        api_key=ZHIPU_API_KEY,
+        base_url=ZHIPU_BASE_URL,
+        temperature=0,
+    )
     tools = [fetch_authorized_items, semantic_search]
     llm_with_tools = llm.bind_tools(tools)
 
@@ -100,6 +114,9 @@ def ask(question: str) -> str:
 
 
 if __name__ == "__main__":
+    if not ZHIPU_API_KEY:
+        print("请先设置 ZHIPU_API_KEY 环境变量（智谱 key，LLM 用）")
+        raise SystemExit(1)
     if not AGENT_KEY:
         print("请先设置 DMP_AGENT_KEY 环境变量（创建 Agent 时返回的 api_key）")
         raise SystemExit(1)

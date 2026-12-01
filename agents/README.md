@@ -36,10 +36,12 @@
 4. 设置环境变量（Windows PowerShell）：
 
    ```powershell
-   $env:OPENAI_API_KEY = "sk-..."          # LLM 密钥
+   $env:ZHIPU_API_KEY  = "你的智谱key"      # LLM 密钥（与 embedding 同 key）
    $env:DMP_AGENT_ID   = "library_agent"   # Agent 标识
    $env:DMP_AGENT_KEY  = "dmp_..."          # 创建时返回的 api_key
    ```
+
+   LLM 默认用智谱 `glm-4-flash`（免费、快）。想换模型可加 `$env:DMP_LLM_MODEL = "glm-4-air"`。
 
 5. 运行：
 
