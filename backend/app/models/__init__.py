@@ -52,7 +52,7 @@ class DataItem(Base):
 
 
 class Agent(Base):
-    """Agent 登记：独立 Agent 服务，凭 agent_id 取数。"""
+    """Agent 登记：独立 Agent 服务，凭 agent_id + api_key 取数。"""
 
     __tablename__ = "agent"
 
@@ -60,6 +60,7 @@ class Agent(Base):
     agent_id = Column(String(64), unique=True, nullable=False, comment="Agent 唯一标识")
     agent_name = Column(String(128), nullable=False, comment="Agent 名称")
     description = Column(Text, nullable=True, comment="Agent 说明")
+    api_key_hash = Column(String(255), nullable=True, comment="API Key 的 bcrypt 哈希，用于取数鉴权")
     created_at = Column(DateTime, server_default=func.now(), comment="创建时间")
     updated_at = Column(DateTime, server_default=func.now(), onupdate=func.now(), comment="更新时间")
 

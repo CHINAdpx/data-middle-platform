@@ -2,6 +2,7 @@
 import { ref, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import api from '../api.js'
+import { canWrite } from '../auth.js'
 
 const items = ref([])
 const categories = ref([])
@@ -156,7 +157,7 @@ onMounted(() => {
             </el-select>
           </div>
           <div class="header-right">
-            <el-button @click="openImport">导入数据</el-button>
+            <el-button v-if="canWrite" @click="openImport">导入数据</el-button>
             <el-dropdown @command="exportItems" style="margin-left: 10px">
               <el-button>导出数据 ▾</el-button>
               <template #dropdown>
@@ -166,7 +167,7 @@ onMounted(() => {
                 </el-dropdown-menu>
               </template>
             </el-dropdown>
-            <el-button type="primary" style="margin-left: 10px" @click="openCreate">新增数据</el-button>
+            <el-button v-if="canWrite" type="primary" style="margin-left: 10px" @click="openCreate">新增数据</el-button>
           </div>
         </div>
       </template>
@@ -184,7 +185,7 @@ onMounted(() => {
         <el-table-column label="内容" min-width="160" show-overflow-tooltip>
           <template #default="{ row }">{{ row.content ? JSON.stringify(row.content) : '—' }}</template>
         </el-table-column>
-        <el-table-column label="操作" width="160" fixed="right">
+        <el-table-column label="操作" width="160" fixed="right" v-if="canWrite">
           <template #default="{ row }">
             <el-button size="small" @click="openEdit(row)">编辑</el-button>
             <el-button size="small" type="danger" @click="remove(row)">删除</el-button>

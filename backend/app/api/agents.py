@@ -3,6 +3,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from app.core.deps import get_current_user, require_roles
+from app.core.security import generate_api_key, hash_password
 from app.db.session import get_db
 from app.models import Agent, AccessGrant, Category, User
 from app.schemas.agent import AgentCreate, AgentUpdate, AgentOut, AgentGrantOut
@@ -17,20 +18,29 @@ def list_agents(db: Session = Depends(get_db), user: User = Depends(get_current_
     return db.query(Agent).order_by(Agent.id).all()
 
 
-@router.post("", response_model=AgentOut, status_code=201)
+@router.post("", status_code=201)
 def create_agent(
     payload: AgentCreate,
     db: Session = Depends(get_db),
     user: User = Depends(require_roles("admin", "super_admin")),
 ):
-    """登记新 Agent（管理员/超管）。"""
+    """登记新 Agent（管理员/超管）。返回体额外携带明文 api_key（仅此一次）。"""
     if db.query(Agent).filter(Agent.agent_id == payload.agent_id).first():
         raise HTTPException(status_code=400, detail="Agent 标识已存在")
-    agent = Agent(**payload.model_dump())
+    api_key = generate_api_key()
+    agent = Agent(**payload.model_dump(), api_key_hash=hash_password(api_key))
     db.add(agent)
     db.commit()
     db.refresh(agent)
-    return agent
+    return {
+        "id": agent.id,
+        "agent_id": agent.agent_id,
+        "agent_name": agent.agent_name,
+        "description": agent.description,
+        "api_key": api_key,
+        "created_at": agent.created_at,
+        "updated_at": agent.updated_at,
+    }
 
 
 @router.put("/{agent_id}", response_model=AgentOut)
@@ -49,6 +59,22 @@ def update_agent(
     db.commit()
     db.refresh(agent)
     return agent
+
+
+@router.post("/{agent_id}/rotate-key")
+def rotate_api_key(
+    agent_id: str,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_roles("admin", "super_admin")),
+):
+    """重新生成 Agent 的 API Key（管理员/超管）。返回新明文 key，旧 key 立即失效。"""
+    agent = db.query(Agent).filter(Agent.agent_id == agent_id).first()
+    if not agent:
+        raise HTTPException(status_code=404, detail="Agent 不存在")
+    new_key = generate_api_key()
+    agent.api_key_hash = hash_password(new_key)
+    db.commit()
+    return {"agent_id": agent_id, "api_key": new_key, "message": "新 API Key 已生成，请妥善保存，仅此一次可见"}
 
 
 @router.delete("/{agent_id}", status_code=204)

@@ -9,6 +9,7 @@ from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 
 from app.core.deps import get_current_user, require_roles
+from app.core import vectorstore
 from app.db.session import get_db
 from app.models import Category, DataItem, User
 from app.schemas.data_item import DataItemCreate, DataItemUpdate, DataItemOut
@@ -49,6 +50,7 @@ def create_item(
     db.add(item)
     db.commit()
     db.refresh(item)
+    vectorstore.upsert_item(item)
     return item
 
 
@@ -70,6 +72,7 @@ def update_item(
         setattr(item, key, value)
     db.commit()
     db.refresh(item)
+    vectorstore.upsert_item(item)
     return item
 
 
@@ -85,6 +88,7 @@ def delete_item(
         raise HTTPException(status_code=404, detail="条目不存在")
     db.delete(item)
     db.commit()
+    vectorstore.delete_item(item.id)
 
 
 @router.post("/import")
@@ -113,6 +117,7 @@ def import_items(
         raise HTTPException(status_code=400, detail="文件中没有可导入的数据")
 
     created, skipped = 0, []
+    new_items = []
     for r in rows:
         item_id = (r.get("item_id") or "").strip()
         cat_id = (category_id or r.get("category_id") or "").strip()
@@ -125,17 +130,23 @@ def import_items(
         if db.query(DataItem).filter(DataItem.item_id == item_id).first():
             skipped.append({"row": r, "reason": f"条目「{item_id}」已存在"})
             continue
-        db.add(DataItem(
+        item = DataItem(
             item_id=item_id,
             category_id=cat_id,
             item_type=(r.get("item_type") or "structured").strip(),
             tags=(r.get("tags") or "").strip() or None,
             content=_parse_content(r.get("content")),
             content_ref=(r.get("content_ref") or "").strip() or None,
-        ))
+        )
+        db.add(item)
+        new_items.append(item)
         created += 1
 
     db.commit()
+    # 逐条刷新 id 后写入向量库
+    for item in new_items:
+        db.refresh(item)
+        vectorstore.upsert_item(item)
     return {"created": created, "skipped": len(skipped), "details": skipped}
 
 

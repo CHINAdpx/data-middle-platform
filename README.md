@@ -30,14 +30,17 @@
 | 2026-12-01 | 解决镜像源网络问题，成功拉取 MySQL + Qdrant 镜像并启动容器，修复中文编码，环境全链路跑通 | ✅ 完成 |
 | 2026-12-01 | 新增数据条目管理：CRUD + CSV/JSON 导入导出，前端改为标签页布局 | ✅ 完成 |
 | 2026-12-01 | 新增用户认证与三级角色权限：登录/注册/登出、用户只读、管理员可写、超管管账号 | ✅ 完成 |
+| 2026-12-01 | 前端登录/注册提示修复、普通用户写操作按钮按角色隐藏 | ✅ 完成 |
+| 2026-12-01 | 取数 API 加 Agent 密钥鉴权（X-Agent-Key）、接入 Qdrant 向量检索、编写 LangChain/LangGraph Agent 示例 | ✅ 完成 |
+| 2026-12-01 | 修复取数检索多分类 OR 过滤、前端 Agent 页补 API Key 展示/重置、接入智谱 embedding-3 打通语义检索 | ✅ 完成 |
 
 ## 技术栈
 
 - **后端**：FastAPI（Python）+ SQLAlchemy
 - **前端**：Vue 3 + Element Plus + Vite
 - **数据库**：MySQL 8.0（结构化数据）
-- **向量库**：Qdrant（文档语义检索，后续阶段接入）
-- **Agent 框架**：LangChain + LangGraph（后续阶段）
+- **向量库**：Qdrant（语义检索，已接入智谱 embedding-3）
+- **Agent 框架**：LangChain + LangGraph（示例已提供）
 - **容器**：Docker Compose
 
 ## 目录结构
@@ -47,7 +50,8 @@ data-middle-platform/
 ├── docker-compose.yml   # MySQL + Qdrant
 ├── db/init.sql          # 数据库初始化
 ├── backend/             # FastAPI 后端
-└── frontend/            # Vue3 + ElementPlus 前端
+├── frontend/            # Vue3 + ElementPlus 前端
+└── agents/              # LangChain/LangGraph Agent 示例
 ```
 
 ## 快速启动

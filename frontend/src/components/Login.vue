@@ -1,5 +1,6 @@
 <script setup>
 import { ref, reactive } from 'vue'
+import { ElMessage } from 'element-plus'
 import api from '../api.js'
 
 const mode = ref('login') // login | register
@@ -11,12 +12,30 @@ const form = reactive({
   confirmPassword: '',
 })
 
+// 把后端错误转成可读文案（detail 可能是字符串或 pydantic 校验数组）
+function errorText(e) {
+  const detail = e?.response?.data?.detail
+  if (!detail) return '操作失败，请检查网络或稍后重试'
+  if (typeof detail === 'string') return detail
+  if (Array.isArray(detail)) {
+    const first = detail[0]
+    const field = first?.loc?.slice(-1)[0] || ''
+    const msg = first?.msg || ''
+    return `${field ? field + '：' : ''}${msg}`
+  }
+  return '操作失败'
+}
+
 async function submit() {
-  if (!form.username || !form.password) {
+  if (!form.username.trim() || !form.password) {
     ElMessage.warning('请填写用户名和密码')
     return
   }
   if (mode.value === 'register') {
+    if (form.username.trim().length < 3) {
+      ElMessage.warning('用户名至少 3 个字符')
+      return
+    }
     if (form.password !== form.confirmPassword) {
       ElMessage.warning('两次输入的密码不一致')
       return
@@ -30,15 +49,16 @@ async function submit() {
   try {
     const url = mode.value === 'login' ? '/api/auth/login' : '/api/auth/register'
     const { data } = await api.post(url, {
-      username: form.username,
+      username: form.username.trim(),
       password: form.password,
     })
     localStorage.setItem('token', data.access_token)
     localStorage.setItem('user', JSON.stringify(data.user))
-    ElMessage.success(mode.value === 'login' ? '登录成功' : '注册成功')
-    window.location.reload()
+    ElMessage.success(mode.value === 'login' ? '登录成功，欢迎回来！' : '注册成功，已自动登录！')
+    // 短暂延迟让用户看到提示后再跳转
+    setTimeout(() => window.location.reload(), 600)
   } catch (e) {
-    ElMessage.error(e.response?.data?.detail || '操作失败')
+    ElMessage.error(errorText(e))
   } finally {
     loading.value = false
   }

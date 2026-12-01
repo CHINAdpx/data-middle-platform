@@ -2,6 +2,7 @@
 import { ref, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import api from '../api.js'
+import { canWrite } from '../auth.js'
 
 const categories = ref([])
 const loading = ref(false)
@@ -82,7 +83,7 @@ onMounted(fetchCategories)
       <template #header>
         <div class="header">
           <span>分类管理</span>
-          <el-button type="primary" @click="openCreate">新增分类</el-button>
+          <el-button v-if="canWrite" type="primary" @click="openCreate">新增分类</el-button>
         </div>
       </template>
       <el-table :data="categories" v-loading="loading" border stripe>
@@ -93,7 +94,7 @@ onMounted(fetchCategories)
           <template #default="{ row }">{{ row.parent_id || '—' }}</template>
         </el-table-column>
         <el-table-column prop="description" label="说明" min-width="200" show-overflow-tooltip />
-        <el-table-column label="操作" width="160" fixed="right">
+        <el-table-column label="操作" width="160" fixed="right" v-if="canWrite">
           <template #default="{ row }">
             <el-button size="small" @click="openEdit(row)">编辑</el-button>
             <el-button size="small" type="danger" @click="remove(row)">删除</el-button>

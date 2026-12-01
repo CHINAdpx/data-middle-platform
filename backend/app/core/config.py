@@ -14,6 +14,11 @@ class Settings(BaseSettings):
     qdrant_host: str = "localhost"
     qdrant_port: int = 6333
 
+    # Embedding（OpenAI 兼容 API，默认智谱 GLM）
+    embedding_base_url: str = "https://open.bigmodel.cn/api/paas/v4"
+    embedding_api_key: str = ""
+    embedding_model: str = "embedding-3"
+
     # JWT 鉴权
     jwt_secret: str = "change-me-in-production-please-2026"
     jwt_algorithm: str = "HS256"

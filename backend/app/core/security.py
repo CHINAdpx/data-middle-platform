@@ -1,4 +1,5 @@
 """密码哈希与 JWT 工具。"""
+import secrets
 from datetime import datetime, timedelta
 
 import bcrypt
@@ -18,6 +19,11 @@ def verify_password(plain: str, hashed: str) -> bool:
         return bcrypt.checkpw(plain.encode("utf-8"), hashed.encode("utf-8"))
     except ValueError:
         return False
+
+
+def generate_api_key() -> str:
+    """生成一个用于 Agent 取数的 API Key（带 dmp_ 前缀，便于识别）。"""
+    return "dmp_" + secrets.token_urlsafe(32)
 
 
 def create_access_token(subject: str, role: str) -> str:

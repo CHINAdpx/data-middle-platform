@@ -29,12 +29,13 @@ CREATE TABLE IF NOT EXISTS data_item (
 
 -- Agent 表
 CREATE TABLE IF NOT EXISTS agent (
-    id          INT AUTO_INCREMENT PRIMARY KEY,
-    agent_id    VARCHAR(64)  NOT NULL UNIQUE COMMENT 'Agent 唯一标识',
-    agent_name  VARCHAR(128) NOT NULL COMMENT 'Agent 名称',
-    description TEXT         NULL COMMENT 'Agent 说明',
-    created_at  DATETIME     DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-    updated_at  DATETIME     DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间'
+    id            INT AUTO_INCREMENT PRIMARY KEY,
+    agent_id      VARCHAR(64)  NOT NULL UNIQUE COMMENT 'Agent 唯一标识',
+    agent_name    VARCHAR(128) NOT NULL COMMENT 'Agent 名称',
+    description   TEXT         NULL COMMENT 'Agent 说明',
+    api_key_hash  VARCHAR(255) NULL COMMENT 'API Key 的 bcrypt 哈希，用于取数鉴权',
+    created_at    DATETIME     DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    updated_at    DATETIME     DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='Agent 登记';
 
 -- 授权关系表

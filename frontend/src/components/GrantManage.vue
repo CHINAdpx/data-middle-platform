@@ -2,6 +2,7 @@
 import { ref, onMounted, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import api from '../api.js'
+import { canWrite } from '../auth.js'
 
 const agents = ref([])
 const categories = ref([])
@@ -69,7 +70,7 @@ onMounted(() => {
       <template #header>
         <div class="header">
           <span>授权管理</span>
-          <el-button type="primary" :loading="saving" @click="save">保存授权</el-button>
+          <el-button v-if="canWrite" type="primary" :loading="saving" @click="save">保存授权</el-button>
         </div>
       </template>
 
@@ -93,12 +94,13 @@ onMounted(() => {
             <span v-if="selectedAgent" class="hint">已选 {{ grantedCats.length }} 个分类</span>
           </div>
           <div v-loading="loading" class="cat-panel">
-            <el-checkbox-group v-model="grantedCats" v-if="selectedAgent">
+            <el-checkbox-group v-model="grantedCats" v-if="selectedAgent" :disabled="!canWrite">
               <el-checkbox
                 v-for="c in categories"
                 :key="c.category_id"
                 :value="c.category_id"
                 class="cat-checkbox"
+                :disabled="!canWrite"
               >
                 <span class="cat-name">{{ c.category_name }}</span>
                 <span class="cat-id">{{ c.category_id }}</span>
