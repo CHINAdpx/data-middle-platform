@@ -136,7 +136,7 @@ onMounted(fetchAgents)
     </el-card>
 
     <el-dialog v-model="dialogVisible" :title="isEdit ? '编辑 Agent' : '登记 Agent'" width="480px">
-      <el-form :model="form" label-width="90px">
+      <el-form :model="form" label-width="100px" class="agent-form">
         <el-form-item label="Agent 标识" required>
           <el-input v-model="form.agent_id" :disabled="isEdit" placeholder="如 library_agent" />
         </el-form-item>
@@ -189,8 +189,8 @@ onMounted(fetchAgents)
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 16px;
-  font-weight: 600;
+  font-size: 15px;
+  font-weight: 500;
 }
 .key-row {
   width: 100%;
@@ -198,5 +198,8 @@ onMounted(fetchAgents)
 .key-row :deep(.el-input__inner) {
   font-family: 'Consolas', 'Courier New', monospace;
   font-size: 13px;
+}
+.agent-form :deep(.el-form-item__label) {
+  white-space: nowrap;
 }
 </style>

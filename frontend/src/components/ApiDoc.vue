@@ -58,8 +58,9 @@ const exampleResponse = `{
 
 <style scoped>
 .page-title {
-  font-size: 20px;
-  font-weight: 600;
+  font-size: 19px;
+  font-weight: 500;
+  letter-spacing: -0.2px;
   margin: 0 0 20px;
 }
 .section {

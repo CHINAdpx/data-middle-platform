@@ -69,8 +69,9 @@ async function submit() {
   <div class="login-page">
     <el-card class="login-card">
       <div class="login-title">
+        <span class="dmp-teeth login-teeth"><i></i><i></i><i></i></span>
         <h2>数据分类平台</h2>
-        <p>Multi-Agent Data Base</p>
+        <p>分类存放数据，让每个 Agent 各取所需</p>
       </div>
 
       <el-form @submit.prevent="submit">
@@ -120,32 +121,70 @@ async function submit() {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: var(--dmp-bg);
 }
 .login-card {
-  width: 380px;
-  padding: 10px 20px;
+  width: 400px;
+  padding: 40px 38px;
+  background: var(--dmp-surface);
+  border: 1px solid var(--dmp-line);
+  border-radius: var(--dmp-radius-lg);
+  box-shadow: var(--dmp-shadow-md);
 }
 .login-title {
-  text-align: center;
-  margin-bottom: 24px;
+  text-align: left;
+  margin-bottom: 28px;
+}
+.login-teeth {
+  margin-bottom: 14px;
 }
 .login-title h2 {
-  margin: 0 0 4px;
-  font-size: 22px;
+  margin: 0 0 6px;
+  font-size: 20px;
+  font-weight: 500;
+  letter-spacing: -0.2px;
+  color: var(--dmp-ink);
 }
 .login-title p {
   margin: 0;
-  font-size: 12px;
-  color: var(--el-text-color-secondary);
+  font-size: 13px;
+  color: var(--dmp-ink-3);
 }
 .submit-btn {
   width: 100%;
+  height: 42px;
+  background: var(--dmp-ink);
+  color: #101012;
+  font-weight: 500;
+  border: none;
+  border-radius: var(--dmp-radius-sm);
+}
+.submit-btn:hover {
+  background: #ffffff;
+  color: #101012;
 }
 .switch {
   text-align: center;
-  margin-top: 16px;
+  margin-top: 18px;
   font-size: 13px;
-  color: var(--el-text-color-secondary);
+  color: var(--dmp-ink-2);
+}
+.switch :deep(.el-link) {
+  color: var(--dmp-accent);
+  font-weight: 500;
+}
+:deep(.el-input__wrapper) {
+  background: var(--dmp-surface-2);
+  box-shadow: 0 0 0 1px var(--dmp-line) inset;
+  border-radius: var(--dmp-radius-sm);
+}
+:deep(.el-input__wrapper.is-focus) {
+  box-shadow: 0 0 0 1px var(--dmp-accent) inset;
+}
+:deep(.el-input__inner) {
+  color: var(--dmp-ink);
+}
+:deep(.el-input__inner::placeholder) {
+  color: var(--dmp-ink-3);
 }
 </style>

@@ -44,6 +44,28 @@ const menus = [
 
 const visibleMenus = computed(() => menus.filter((m) => !m.adminOnly || isSuperAdmin.value))
 
+// 分组导航
+const menuGroups = computed(() => {
+  const groups = [
+    { label: '总览', keys: ['dashboard'] },
+    { label: '数据', keys: ['category', 'item'] },
+    { label: 'Agent', keys: ['agent', 'grant', 'api'] },
+    { label: '系统', keys: ['user'] },
+  ]
+  return groups
+    .map((g) => ({
+      label: g.label,
+      items: g.keys
+        .map((k) => menus.find((m) => m.key === k))
+        .filter((m) => m && visibleMenus.value.includes(m)),
+    }))
+    .filter((g) => g.items.length > 0)
+})
+
+const currentTitle = computed(
+  () => menus.find((m) => m.key === activeMenu.value)?.label || ''
+)
+
 function logout() {
   localStorage.removeItem('token')
   localStorage.removeItem('user')
@@ -61,28 +83,30 @@ function logout() {
   <el-container v-else class="layout">
     <el-aside width="210px" class="aside">
       <div class="logo">
-        <span class="logo-text">数据分类平台</span>
+        <span class="logo-text"><span class="dmp-teeth"><i></i><i></i><i></i></span>数据分类平台</span>
         <span class="logo-sub">Multi-Agent Data Base</span>
       </div>
       <el-menu :default-active="activeMenu" class="menu" @select="(k) => (activeMenu = k)">
-        <el-menu-item v-for="m in visibleMenus" :key="m.key" :index="m.key">
-          <el-icon><component :is="m.icon" /></el-icon>
-          <span>{{ m.label }}</span>
-        </el-menu-item>
+        <template v-for="g in menuGroups" :key="g.label">
+          <div class="menu-group">{{ g.label }}</div>
+          <el-menu-item v-for="m in g.items" :key="m.key" :index="m.key">
+            <el-icon><component :is="m.icon" /></el-icon>
+            <span>{{ m.label }}</span>
+          </el-menu-item>
+        </template>
       </el-menu>
     </el-aside>
 
     <el-container>
       <el-header class="header">
-        <div class="header-title">
-          {{ visibleMenus.find((m) => m.key === activeMenu)?.label || '' }}
-        </div>
+        <div class="header-crumb">工作台 / <b>{{ currentTitle }}</b></div>
         <div class="header-user">
-          <el-tag size="small" :type="isSuperAdmin ? 'danger' : isAdmin ? 'warning' : 'info'">
+          <el-tag size="small" class="role-tag" :class="isSuperAdmin ? 'is-super' : isAdmin ? 'is-admin' : 'is-user'">
             {{ roleLabel }}
           </el-tag>
           <span class="username">{{ user.username }}</span>
-          <el-button size="small" @click="logout">登出</el-button>
+          <div class="avatar">{{ (user.username || 'A').slice(0, 1).toUpperCase() }}</div>
+          <el-button size="small" class="logout-btn" @click="logout">登出</el-button>
         </div>
       </el-header>
 
@@ -102,53 +126,130 @@ function logout() {
 <style scoped>
 .layout {
   height: 100vh;
+  background: var(--dmp-bg);
 }
 .aside {
-  border-right: 1px solid var(--el-border-color);
+  background: var(--dmp-surface);
+  border-right: 1px solid var(--dmp-line);
   display: flex;
   flex-direction: column;
 }
 .logo {
-  padding: 20px 16px;
+  padding: 20px 18px;
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  border-bottom: 1px solid var(--el-border-color);
+  gap: 3px;
+  border-bottom: 1px solid var(--dmp-line);
 }
 .logo-text {
-  font-size: 16px;
-  font-weight: 600;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--dmp-ink);
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 .logo-sub {
   font-size: 11px;
-  color: var(--el-text-color-secondary);
+  color: var(--dmp-ink-3);
+  padding-left: 17px;
 }
 .menu {
   border-right: none;
   flex: 1;
+  padding: 10px;
+  background: transparent;
+}
+.menu-group {
+  font-size: 11px;
+  color: var(--dmp-ink-3);
+  padding: 16px 10px 5px;
+  user-select: none;
+}
+.menu :deep(.el-menu-item) {
+  height: 34px;
+  line-height: 34px;
+  border-radius: 7px;
+  color: var(--dmp-ink-2);
+  margin-bottom: 2px;
+}
+.menu :deep(.el-menu-item:hover) {
+  background: var(--dmp-surface-2);
+  color: var(--dmp-ink);
+}
+.menu :deep(.el-menu-item.is-active) {
+  background: var(--dmp-ink);
+  color: #101012;
+}
+.menu :deep(.el-menu-item.is-active .el-icon) {
+  color: var(--dmp-accent);
+}
+.menu :deep(.el-icon) {
+  color: var(--dmp-ink-3);
 }
 .header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  border-bottom: 1px solid var(--el-border-color);
-  background: #fff;
+  border-bottom: 1px solid var(--dmp-line);
+  background: var(--dmp-surface);
 }
-.header-title {
-  font-size: 16px;
-  font-weight: 600;
+.header-crumb {
+  font-size: 12px;
+  color: var(--dmp-ink-3);
+}
+.header-crumb b {
+  color: var(--dmp-ink);
+  font-weight: 500;
 }
 .header-user {
   display: flex;
   align-items: center;
   gap: 12px;
 }
+.role-tag {
+  border: 1px solid var(--dmp-line);
+  background: var(--dmp-surface-2);
+  color: var(--dmp-ink-2);
+}
+.role-tag.is-super {
+  background: var(--dmp-accent-soft);
+  color: var(--dmp-accent);
+  border-color: transparent;
+}
+.role-tag.is-admin {
+  background: var(--dmp-surface-3);
+  color: var(--dmp-warning);
+  border-color: transparent;
+}
 .username {
-  font-size: 14px;
+  font-size: 13.5px;
+  color: var(--dmp-ink);
+}
+.avatar {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--dmp-accent);
+  color: #101012;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 500;
+}
+.logout-btn {
+  border: 1px solid var(--dmp-line);
+  background: transparent;
+  color: var(--dmp-ink-2);
+}
+.logout-btn:hover {
+  background: var(--dmp-surface-2);
+  color: var(--dmp-ink);
 }
 .main {
-  padding: 20px;
-  background: var(--el-fill-color-light);
+  padding: 28px;
+  background: var(--dmp-bg);
   overflow: auto;
 }
 </style>
