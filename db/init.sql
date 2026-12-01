@@ -1,4 +1,5 @@
 -- 数据平台数据库初始化脚本（MySQL 首次启动时自动执行）
+SET NAMES utf8mb4;
 USE data_platform;
 
 -- 分类目录表
