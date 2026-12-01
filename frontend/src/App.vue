@@ -8,6 +8,9 @@ import AgentManage from './components/AgentManage.vue'
 import GrantManage from './components/GrantManage.vue'
 import ApiDoc from './components/ApiDoc.vue'
 import UserManage from './components/UserManage.vue'
+import EvalDatasetManage from './components/EvalDatasetManage.vue'
+import EvalTaskManage from './components/EvalTaskManage.vue'
+import VizDashboard from './components/VizDashboard.vue'
 
 // 从 localStorage 恢复登录态
 const token = ref(localStorage.getItem('token') || '')
@@ -21,6 +24,7 @@ try {
 const user = ref(userObj)
 
 const activeMenu = ref('dashboard')
+const currentPlatform = ref('data') // data | eval
 
 const isLoggedIn = computed(() => !!token.value)
 const role = computed(() => user.value.role || '')
@@ -40,6 +44,12 @@ const menus = [
   { key: 'grant', label: '授权管理', icon: 'Key' },
   { key: 'api', label: '取数 API', icon: 'Connection' },
   { key: 'user', label: '用户管理', icon: 'User', adminOnly: true }
+]
+
+const evalMenus = [
+  { key: 'eval_dataset', label: '评测集管理', icon: 'Collection' },
+  { key: 'eval_task', label: '评测任务', icon: 'DataAnalysis' },
+  { key: 'viz', label: '可视化看板', icon: 'PieChart' }
 ]
 
 const visibleMenus = computed(() => menus.filter((m) => !m.adminOnly || isSuperAdmin.value))
@@ -62,9 +72,19 @@ const menuGroups = computed(() => {
     .filter((g) => g.items.length > 0)
 })
 
-const currentTitle = computed(
-  () => menus.find((m) => m.key === activeMenu.value)?.label || ''
-)
+const evalMenuGroups = computed(() => [
+  { label: '评测', items: evalMenus }
+])
+
+const currentTitle = computed(() => {
+  const all = currentPlatform.value === 'data' ? menus : evalMenus
+  return all.find((m) => m.key === activeMenu.value)?.label || ''
+})
+
+function switchPlatform(platform) {
+  currentPlatform.value = platform
+  activeMenu.value = platform === 'data' ? 'dashboard' : 'eval_dataset'
+}
 
 function logout() {
   localStorage.removeItem('token')
@@ -86,8 +106,29 @@ function logout() {
         <span class="logo-text"><span class="dmp-teeth"><i></i><i></i><i></i></span>数据分类平台</span>
         <span class="logo-sub">Multi-Agent Data Base</span>
       </div>
-      <el-menu :default-active="activeMenu" class="menu" @select="(k) => (activeMenu = k)">
+      <div class="platform-switch">
+        <div
+          class="platform-item"
+          :class="{ active: currentPlatform === 'data' }"
+          @click="switchPlatform('data')"
+        >数据中台</div>
+        <div
+          class="platform-item"
+          :class="{ active: currentPlatform === 'eval' }"
+          @click="switchPlatform('eval')"
+        >评测中台</div>
+      </div>
+      <el-menu v-if="currentPlatform === 'data'" :default-active="activeMenu" class="menu" @select="(k) => (activeMenu = k)">
         <template v-for="g in menuGroups" :key="g.label">
+          <div class="menu-group">{{ g.label }}</div>
+          <el-menu-item v-for="m in g.items" :key="m.key" :index="m.key">
+            <el-icon><component :is="m.icon" /></el-icon>
+            <span>{{ m.label }}</span>
+          </el-menu-item>
+        </template>
+      </el-menu>
+      <el-menu v-else :default-active="activeMenu" class="menu" @select="(k) => (activeMenu = k)">
+        <template v-for="g in evalMenuGroups" :key="g.label">
           <div class="menu-group">{{ g.label }}</div>
           <el-menu-item v-for="m in g.items" :key="m.key" :index="m.key">
             <el-icon><component :is="m.icon" /></el-icon>
@@ -118,6 +159,9 @@ function logout() {
         <GrantManage v-else-if="activeMenu === 'grant'" />
         <ApiDoc v-else-if="activeMenu === 'api'" />
         <UserManage v-else-if="activeMenu === 'user'" />
+        <EvalDatasetManage v-else-if="activeMenu === 'eval_dataset'" />
+        <EvalTaskManage v-else-if="activeMenu === 'eval_task'" />
+        <VizDashboard v-else-if="activeMenu === 'viz'" />
       </el-main>
     </el-container>
   </el-container>
@@ -153,6 +197,31 @@ function logout() {
   font-size: 11px;
   color: var(--dmp-ink-3);
   padding-left: 17px;
+}
+.platform-switch {
+  display: flex;
+  gap: 4px;
+  padding: 12px 12px 4px;
+  border-bottom: 1px solid var(--dmp-line);
+}
+.platform-item {
+  flex: 1;
+  text-align: center;
+  font-size: 12.5px;
+  color: var(--dmp-ink-2);
+  padding: 7px 0;
+  border-radius: 7px;
+  cursor: pointer;
+  user-select: none;
+  transition: background .15s, color .15s;
+}
+.platform-item:hover {
+  background: var(--dmp-surface-2);
+  color: var(--dmp-ink);
+}
+.platform-item.active {
+  background: var(--dmp-ink);
+  color: #101012;
 }
 .menu {
   border-right: none;
