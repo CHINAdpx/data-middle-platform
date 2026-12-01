@@ -1,10 +1,24 @@
 """数据模型定义。"""
 from datetime import datetime
 
-from sqlalchemy import Column, Integer, String, Text, DateTime, JSON
+from sqlalchemy import Column, Integer, String, Text, DateTime, JSON, Boolean
 from sqlalchemy.sql import func
 
 from app.db.session import Base
+
+
+class User(Base):
+    """用户与角色：user(只读) / admin(读写) / super_admin(读写+管账号)。"""
+
+    __tablename__ = "user"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    username = Column(String(64), unique=True, nullable=False, comment="用户名")
+    password_hash = Column(String(255), nullable=False, comment="密码哈希(bcrypt)")
+    role = Column(String(20), nullable=False, default="user", comment="角色: user/admin/super_admin")
+    is_active = Column(Boolean, nullable=False, default=True, comment="是否启用")
+    created_at = Column(DateTime, server_default=func.now(), comment="创建时间")
+    updated_at = Column(DateTime, server_default=func.now(), onupdate=func.now(), comment="更新时间")
 
 
 class Category(Base):

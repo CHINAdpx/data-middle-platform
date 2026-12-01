@@ -8,8 +8,9 @@ from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile, File
 from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 
+from app.core.deps import get_current_user, require_roles
 from app.db.session import get_db
-from app.models import Category, DataItem
+from app.models import Category, DataItem, User
 from app.schemas.data_item import DataItemCreate, DataItemUpdate, DataItemOut
 
 router = APIRouter(prefix="/items", tags=["数据条目"])
@@ -25,8 +26,9 @@ def _check_category(db: Session, category_id: str):
 def list_items(
     category_id: Optional[str] = Query(None, description="按分类过滤"),
     db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
 ):
-    """查询数据条目，可按分类过滤。"""
+    """查询数据条目，可按分类过滤（登录即可读）。"""
     q = db.query(DataItem)
     if category_id:
         q = q.filter(DataItem.category_id == category_id)
@@ -34,8 +36,12 @@ def list_items(
 
 
 @router.post("", response_model=DataItemOut, status_code=201)
-def create_item(payload: DataItemCreate, db: Session = Depends(get_db)):
-    """新增单条数据。"""
+def create_item(
+    payload: DataItemCreate,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_roles("admin", "super_admin")),
+):
+    """新增单条数据（管理员/超管）。"""
     _check_category(db, payload.category_id)
     if db.query(DataItem).filter(DataItem.item_id == payload.item_id).first():
         raise HTTPException(status_code=400, detail="条目标识已存在")
@@ -47,8 +53,13 @@ def create_item(payload: DataItemCreate, db: Session = Depends(get_db)):
 
 
 @router.put("/{item_id}", response_model=DataItemOut)
-def update_item(item_id: str, payload: DataItemUpdate, db: Session = Depends(get_db)):
-    """修改数据条目（按 item_id）。"""
+def update_item(
+    item_id: str,
+    payload: DataItemUpdate,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_roles("admin", "super_admin")),
+):
+    """修改数据条目（管理员/超管）。"""
     item = db.query(DataItem).filter(DataItem.item_id == item_id).first()
     if not item:
         raise HTTPException(status_code=404, detail="条目不存在")
@@ -63,8 +74,12 @@ def update_item(item_id: str, payload: DataItemUpdate, db: Session = Depends(get
 
 
 @router.delete("/{item_id}", status_code=204)
-def delete_item(item_id: str, db: Session = Depends(get_db)):
-    """删除数据条目（按 item_id）。"""
+def delete_item(
+    item_id: str,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_roles("admin", "super_admin")),
+):
+    """删除数据条目（管理员/超管）。"""
     item = db.query(DataItem).filter(DataItem.item_id == item_id).first()
     if not item:
         raise HTTPException(status_code=404, detail="条目不存在")
@@ -77,8 +92,9 @@ def import_items(
     file: UploadFile = File(...),
     category_id: Optional[str] = Query(None, description="导入时统一指定分类（可选，覆盖文件内分类）"),
     db: Session = Depends(get_db),
+    user: User = Depends(require_roles("admin", "super_admin")),
 ):
-    """从 CSV 或 JSON 文件批量导入数据条目。
+    """从 CSV 或 JSON 文件批量导入数据条目（管理员/超管）。
 
     CSV 表头需包含：item_id, category_id, item_type, tags, content, content_ref
     JSON 为对象数组，字段与 CSV 一致（content 为 JSON 对象）。
@@ -154,8 +170,9 @@ def export_items(
     format: str = Query("csv", description="导出格式 csv 或 json"),
     category_id: Optional[str] = Query(None, description="按分类过滤导出"),
     db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
 ):
-    """导出数据条目为 CSV 或 JSON 文件。"""
+    """导出数据条目为 CSV 或 JSON 文件（登录即可导出）。"""
     q = db.query(DataItem)
     if category_id:
         q = q.filter(DataItem.category_id == category_id)

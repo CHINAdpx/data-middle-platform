@@ -1,7 +1,7 @@
 <script setup>
 import { ref, onMounted, watch } from 'vue'
 import { ElMessage } from 'element-plus'
-import axios from 'axios'
+import api from '../api.js'
 
 const agents = ref([])
 const categories = ref([])
@@ -11,12 +11,12 @@ const loading = ref(false)
 const saving = ref(false)
 
 async function fetchAgents() {
-  const { data } = await axios.get('/api/agents')
+  const { data } = await api.get('/api/agents')
   agents.value = data
 }
 
 async function fetchCategories() {
-  const { data } = await axios.get('/api/categories')
+  const { data } = await api.get('/api/categories')
   categories.value = data
 }
 
@@ -27,7 +27,7 @@ async function loadGrants(agentId) {
   }
   loading.value = true
   try {
-    const { data } = await axios.get(`/api/agents/${agentId}/grants`)
+    const { data } = await api.get(`/api/agents/${agentId}/grants`)
     grantedCats.value = data.categories.map((c) => c.category_id)
   } catch (e) {
     ElMessage.error('加载授权失败：' + (e.response?.data?.detail || e.message))
@@ -45,7 +45,7 @@ async function save() {
   }
   saving.value = true
   try {
-    await axios.put(`/api/agents/${selectedAgent.value}/grants`, {
+    await api.put(`/api/agents/${selectedAgent.value}/grants`, {
       agent_id: selectedAgent.value,
       categories: grantedCats.value
     })

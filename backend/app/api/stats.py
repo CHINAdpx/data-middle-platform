@@ -3,15 +3,16 @@ from fastapi import APIRouter, Depends
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
+from app.core.deps import get_current_user
 from app.db.session import get_db
-from app.models import Category, DataItem, Agent
+from app.models import Category, DataItem, Agent, User
 
 router = APIRouter(prefix="/stats", tags=["统计"])
 
 
 @router.get("/overview")
-def overview(db: Session = Depends(get_db)):
-    """仪表盘总览统计。"""
+def overview(db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    """仪表盘总览统计（登录即可读）。"""
     category_count = db.query(func.count(Category.id)).scalar() or 0
     item_count = db.query(func.count(DataItem.id)).scalar() or 0
     agent_count = db.query(func.count(Agent.id)).scalar() or 0

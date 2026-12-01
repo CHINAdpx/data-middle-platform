@@ -2,8 +2,9 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
+from app.core.deps import get_current_user, require_roles
 from app.db.session import get_db
-from app.models import Agent, AccessGrant, Category
+from app.models import Agent, AccessGrant, Category, User
 from app.schemas.agent import AgentCreate, AgentUpdate, AgentOut, AgentGrantOut
 from app.schemas.grant import GrantSet
 
@@ -11,14 +12,18 @@ router = APIRouter(prefix="/agents", tags=["Agent 管理"])
 
 
 @router.get("", response_model=list[AgentOut])
-def list_agents(db: Session = Depends(get_db)):
-    """查询全部 Agent。"""
+def list_agents(db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    """查询全部 Agent（登录即可读）。"""
     return db.query(Agent).order_by(Agent.id).all()
 
 
 @router.post("", response_model=AgentOut, status_code=201)
-def create_agent(payload: AgentCreate, db: Session = Depends(get_db)):
-    """登记新 Agent。"""
+def create_agent(
+    payload: AgentCreate,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_roles("admin", "super_admin")),
+):
+    """登记新 Agent（管理员/超管）。"""
     if db.query(Agent).filter(Agent.agent_id == payload.agent_id).first():
         raise HTTPException(status_code=400, detail="Agent 标识已存在")
     agent = Agent(**payload.model_dump())
@@ -29,8 +34,13 @@ def create_agent(payload: AgentCreate, db: Session = Depends(get_db)):
 
 
 @router.put("/{agent_id}", response_model=AgentOut)
-def update_agent(agent_id: str, payload: AgentUpdate, db: Session = Depends(get_db)):
-    """修改 Agent 信息。"""
+def update_agent(
+    agent_id: str,
+    payload: AgentUpdate,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_roles("admin", "super_admin")),
+):
+    """修改 Agent 信息（管理员/超管）。"""
     agent = db.query(Agent).filter(Agent.agent_id == agent_id).first()
     if not agent:
         raise HTTPException(status_code=404, detail="Agent 不存在")
@@ -42,8 +52,12 @@ def update_agent(agent_id: str, payload: AgentUpdate, db: Session = Depends(get_
 
 
 @router.delete("/{agent_id}", status_code=204)
-def delete_agent(agent_id: str, db: Session = Depends(get_db)):
-    """删除 Agent，并级联删除其授权关系。"""
+def delete_agent(
+    agent_id: str,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_roles("admin", "super_admin")),
+):
+    """删除 Agent，并级联删除其授权关系（管理员/超管）。"""
     agent = db.query(Agent).filter(Agent.agent_id == agent_id).first()
     if not agent:
         raise HTTPException(status_code=404, detail="Agent 不存在")
@@ -53,8 +67,12 @@ def delete_agent(agent_id: str, db: Session = Depends(get_db)):
 
 
 @router.get("/{agent_id}/grants", response_model=AgentGrantOut)
-def get_agent_grants(agent_id: str, db: Session = Depends(get_db)):
-    """查询某 Agent 已授权的分类列表。"""
+def get_agent_grants(
+    agent_id: str,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    """查询某 Agent 已授权的分类列表（登录即可读）。"""
     agent = db.query(Agent).filter(Agent.agent_id == agent_id).first()
     if not agent:
         raise HTTPException(status_code=404, detail="Agent 不存在")
@@ -71,8 +89,13 @@ def get_agent_grants(agent_id: str, db: Session = Depends(get_db)):
 
 
 @router.put("/{agent_id}/grants")
-def set_agent_grants(agent_id: str, payload: GrantSet, db: Session = Depends(get_db)):
-    """批量设置某 Agent 的分类授权（覆盖式）。
+def set_agent_grants(
+    agent_id: str,
+    payload: GrantSet,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_roles("admin", "super_admin")),
+):
+    """批量设置某 Agent 的分类授权（覆盖式，管理员/超管）。
 
     传入 categories 列表即为该 Agent 最终可访问的分类。
     """

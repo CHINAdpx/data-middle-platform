@@ -49,6 +49,22 @@ CREATE TABLE IF NOT EXISTS access_grant (
     INDEX idx_category (category_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='授权关系';
 
+-- 用户表（含三级角色：user / admin / super_admin）
+CREATE TABLE IF NOT EXISTS `user` (
+    id            INT AUTO_INCREMENT PRIMARY KEY,
+    username      VARCHAR(64)  NOT NULL UNIQUE COMMENT '用户名',
+    password_hash VARCHAR(255) NOT NULL COMMENT '密码哈希(bcrypt)',
+    role          VARCHAR(20)  NOT NULL DEFAULT 'user' COMMENT '角色: user/admin/super_admin',
+    is_active     TINYINT(1)   NOT NULL DEFAULT 1 COMMENT '是否启用',
+    created_at    DATETIME     DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    updated_at    DATETIME     DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间'
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='用户与角色';
+
+-- 初始化超级管理员账号（用户名 admin / 密码 admin123456，登录后请尽快修改）
+INSERT INTO `user` (username, password_hash, role, is_active) VALUES
+    ('admin', '$2b$12$ysu81IsR9FN5tE0TAD/qyeROPEeoIKIEvO6xmoxCxMr.sQJR/pmX6', 'super_admin', 1)
+ON DUPLICATE KEY UPDATE username = VALUES(username);
+
 -- 初始化示例分类
 INSERT INTO category (category_id, category_name, description) VALUES
     ('library', '图书馆', '图书、借阅、馆藏相关数据'),

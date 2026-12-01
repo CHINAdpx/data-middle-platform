@@ -1,7 +1,7 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import axios from 'axios'
+import api from '../api.js'
 
 const agents = ref([])
 const loading = ref(false)
@@ -12,7 +12,7 @@ const form = ref({ agent_id: '', agent_name: '', description: '' })
 async function fetchAgents() {
   loading.value = true
   try {
-    const { data } = await axios.get('/api/agents')
+    const { data } = await api.get('/api/agents')
     agents.value = data
   } catch (e) {
     ElMessage.error('加载失败：' + (e.response?.data?.detail || e.message))
@@ -40,13 +40,13 @@ async function submit() {
   }
   try {
     if (isEdit.value) {
-      await axios.put(`/api/agents/${form.value.agent_id}`, {
+      await api.put(`/api/agents/${form.value.agent_id}`, {
         agent_name: form.value.agent_name,
         description: form.value.description
       })
       ElMessage.success('修改成功')
     } else {
-      await axios.post('/api/agents', form.value)
+      await api.post('/api/agents', form.value)
       ElMessage.success('登记成功')
     }
     dialogVisible.value = false
@@ -59,7 +59,7 @@ async function submit() {
 async function remove(row) {
   try {
     await ElMessageBox.confirm(`确认删除 Agent「${row.agent_name}」吗？其授权关系也将删除。`, '提示', { type: 'warning' })
-    await axios.delete(`/api/agents/${row.agent_id}`)
+    await api.delete(`/api/agents/${row.agent_id}`)
     ElMessage.success('删除成功')
     fetchAgents()
   } catch (e) {

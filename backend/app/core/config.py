@@ -14,6 +14,11 @@ class Settings(BaseSettings):
     qdrant_host: str = "localhost"
     qdrant_port: int = 6333
 
+    # JWT 鉴权
+    jwt_secret: str = "change-me-in-production-please-2026"
+    jwt_algorithm: str = "HS256"
+    jwt_expire_minutes: int = 60 * 24  # 24 小时
+
     @property
     def database_url(self) -> str:
         return (

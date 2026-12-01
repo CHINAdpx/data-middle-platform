@@ -1,7 +1,7 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import axios from 'axios'
+import api from '../api.js'
 
 const items = ref([])
 const categories = ref([])
@@ -18,7 +18,7 @@ const importLoading = ref(false)
 async function fetchItems() {
   loading.value = true
   try {
-    const { data } = await axios.get('/api/items', { params: { category_id: itemFilter.value || undefined } })
+    const { data } = await api.get('/api/items', { params: { category_id: itemFilter.value || undefined } })
     items.value = data
   } catch (e) {
     ElMessage.error('加载失败：' + (e.response?.data?.detail || e.message))
@@ -28,7 +28,7 @@ async function fetchItems() {
 }
 
 async function fetchCategories() {
-  const { data } = await axios.get('/api/categories')
+  const { data } = await api.get('/api/categories')
   categories.value = data
 }
 
@@ -77,10 +77,10 @@ async function submit() {
       content_ref: form.value.content_ref || null
     }
     if (isEdit.value) {
-      await axios.put(`/api/items/${form.value.item_id}`, payload)
+      await api.put(`/api/items/${form.value.item_id}`, payload)
       ElMessage.success('修改成功')
     } else {
-      await axios.post('/api/items', { ...payload, item_id: form.value.item_id })
+      await api.post('/api/items', { ...payload, item_id: form.value.item_id })
       ElMessage.success('新增成功')
     }
     dialogVisible.value = false
@@ -93,7 +93,7 @@ async function submit() {
 async function remove(row) {
   try {
     await ElMessageBox.confirm(`确认删除数据条目「${row.item_id}」吗？`, '提示', { type: 'warning' })
-    await axios.delete(`/api/items/${row.item_id}`)
+    await api.delete(`/api/items/${row.item_id}`)
     ElMessage.success('删除成功')
     fetchItems()
   } catch (e) {
@@ -121,7 +121,7 @@ async function submitImport() {
     const fd = new FormData()
     fd.append('file', importFile.value)
     const params = importCategory.value ? { category_id: importCategory.value } : {}
-    const { data } = await axios.post('/api/items/import', fd, { params })
+    const { data } = await api.post('/api/items/import', fd, { params })
     ElMessage.success(`导入完成：新增 ${data.created} 条，跳过 ${data.skipped} 条`)
     importDialogVisible.value = false
     fetchItems()

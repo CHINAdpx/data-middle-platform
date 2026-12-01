@@ -1,6 +1,6 @@
 <script setup>
 import { ref, onMounted } from 'vue'
-import axios from 'axios'
+import api from '../api.js'
 
 const stats = ref({
   category_count: 0,
@@ -10,7 +10,7 @@ const stats = ref({
 })
 
 async function loadStats() {
-  const { data } = await axios.get('/api/stats/overview')
+  const { data } = await api.get('/api/stats/overview')
   stats.value = data
 }
 
