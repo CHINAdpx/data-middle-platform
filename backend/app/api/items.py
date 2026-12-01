@@ -80,8 +80,8 @@ def import_items(
 ):
     """从 CSV 或 JSON 文件批量导入数据条目。
 
-    CSV 表头需包含：item_id, category_id, item_type, tags, content_ref
-    JSON 为对象数组，字段与 CSV 一致。
+    CSV 表头需包含：item_id, category_id, item_type, tags, content, content_ref
+    JSON 为对象数组，字段与 CSV 一致（content 为 JSON 对象）。
     """
     filename = file.filename or ""
     content = file.file.read().decode("utf-8-sig")
@@ -114,12 +114,25 @@ def import_items(
             category_id=cat_id,
             item_type=(r.get("item_type") or "structured").strip(),
             tags=(r.get("tags") or "").strip() or None,
+            content=_parse_content(r.get("content")),
             content_ref=(r.get("content_ref") or "").strip() or None,
         ))
         created += 1
 
     db.commit()
     return {"created": created, "skipped": len(skipped), "details": skipped}
+
+
+def _parse_content(raw):
+    """把 content 字段解析为 JSON dict，支持字符串或已解析的 dict。"""
+    if raw in (None, ""):
+        return None
+    if isinstance(raw, dict):
+        return raw
+    try:
+        return json.loads(raw)
+    except (json.JSONDecodeError, TypeError):
+        return {"value": str(raw)}
 
 
 def _parse_csv(content: str) -> list[dict]:
@@ -148,10 +161,14 @@ def export_items(
         q = q.filter(DataItem.category_id == category_id)
     items = q.order_by(DataItem.id).all()
 
-    fields = ["item_id", "category_id", "item_type", "tags", "content_ref"]
+    fields = ["item_id", "category_id", "item_type", "tags", "content", "content_ref"]
 
     if format == "json":
-        payload = [{f: (getattr(it, f) or "") for f in fields} for it in items]
+        payload = []
+        for it in items:
+            row = {f: getattr(it, f) for f in fields if f != "content"}
+            row["content"] = it.content if it.content else None
+            payload.append(row)
         buf = json.dumps(payload, ensure_ascii=False, indent=2)
         media = "application/json"
         fname = "data_items.json"
@@ -160,7 +177,14 @@ def export_items(
         writer = csv.DictWriter(buf, fieldnames=fields)
         writer.writeheader()
         for it in items:
-            writer.writerow({f: (getattr(it, f) or "") for f in fields})
+            writer.writerow({
+                "item_id": it.item_id or "",
+                "category_id": it.category_id or "",
+                "item_type": it.item_type or "",
+                "tags": it.tags or "",
+                "content": json.dumps(it.content, ensure_ascii=False) if it.content else "",
+                "content_ref": it.content_ref or "",
+            })
         buf = buf.getvalue()
         # 加 BOM 便于 Excel 直接打开中文
         media = "text/csv; charset=utf-8"

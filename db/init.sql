@@ -1,4 +1,4 @@
--- 数据平台数据库初始化脚本（MySQL 首次启动时自动执行）
+-- 数据分类平台数据库初始化脚本（MySQL 首次启动时自动执行）
 SET NAMES utf8mb4;
 USE data_platform;
 
@@ -13,18 +13,29 @@ CREATE TABLE IF NOT EXISTS category (
     updated_at    DATETIME     DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='分类目录';
 
--- 数据条目表
+-- 数据条目表（含 JSON 内容字段）
 CREATE TABLE IF NOT EXISTS data_item (
     id           INT AUTO_INCREMENT PRIMARY KEY,
     item_id      VARCHAR(64)  NOT NULL UNIQUE COMMENT '条目唯一标识',
     category_id  VARCHAR(64)  NOT NULL COMMENT '所属分类标识',
     item_type    VARCHAR(32)  NOT NULL DEFAULT 'structured' COMMENT 'structured/document/other',
     tags         VARCHAR(255) NULL COMMENT '标签，逗号分隔',
-    content_ref  VARCHAR(255) NULL COMMENT '结构化表名或向量库文档ID',
+    content      JSON         NULL COMMENT '字段化内容（JSON）',
+    content_ref  VARCHAR(255) NULL COMMENT '结构化表名或向量库文档ID（可选）',
     created_at   DATETIME     DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
     updated_at   DATETIME     DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
     INDEX idx_category (category_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='数据条目';
+
+-- Agent 表
+CREATE TABLE IF NOT EXISTS agent (
+    id          INT AUTO_INCREMENT PRIMARY KEY,
+    agent_id    VARCHAR(64)  NOT NULL UNIQUE COMMENT 'Agent 唯一标识',
+    agent_name  VARCHAR(128) NOT NULL COMMENT 'Agent 名称',
+    description TEXT         NULL COMMENT 'Agent 说明',
+    created_at  DATETIME     DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    updated_at  DATETIME     DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间'
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='Agent 登记';
 
 -- 授权关系表
 CREATE TABLE IF NOT EXISTS access_grant (
@@ -33,6 +44,7 @@ CREATE TABLE IF NOT EXISTS access_grant (
     category_id VARCHAR(64) NOT NULL COMMENT '被授权访问的分类标识',
     grant_type  VARCHAR(16) NOT NULL DEFAULT 'own' COMMENT 'own(默认绑定)/cross(跨分类)',
     granted_at  DATETIME    DEFAULT CURRENT_TIMESTAMP COMMENT '授权时间',
+    UNIQUE KEY uk_agent_category (agent_id, category_id),
     INDEX idx_agent (agent_id),
     INDEX idx_category (category_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='授权关系';

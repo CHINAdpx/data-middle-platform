@@ -2,12 +2,12 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api import categories, items
+from app.api import categories, items, agents, fetch, stats
 
 app = FastAPI(
     title="Data Middle Platform",
     description="个人多 Agent 分类数据平台后端",
-    version="0.1.0",
+    version="0.2.0",
 )
 
 # 允许前端跨域访问
@@ -21,6 +21,9 @@ app.add_middleware(
 
 app.include_router(categories.router, prefix="/api")
 app.include_router(items.router, prefix="/api")
+app.include_router(agents.router, prefix="/api")
+app.include_router(fetch.router, prefix="/api")
+app.include_router(stats.router, prefix="/api")
 
 
 @app.get("/")
