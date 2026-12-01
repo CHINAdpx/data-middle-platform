@@ -18,6 +18,7 @@
 | 2026-11-30 | 明确个人场景：多 Agent 分类数据平台，技术栈定为 Docker + MySQL + 向量库 | ✅ 完成 |
 | 2026-11-30 | 确定技术栈（FastAPI + Vue3/ElementPlus + Qdrant + LangChain/LangGraph），搭建前后端骨架与分类 CRUD | ✅ 完成 |
 | 2026-12-01 | 解决镜像源网络问题，成功拉取 MySQL + Qdrant 镜像并启动容器，修复中文编码，环境全链路跑通 | ✅ 完成 |
+| 2026-12-01 | 新增数据条目管理：CRUD + CSV/JSON 导入导出，前端改为标签页布局 | ✅ 完成 |
 
 ## 技术栈
 

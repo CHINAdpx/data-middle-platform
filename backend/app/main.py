@@ -2,7 +2,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api import categories
+from app.api import categories, items
 
 app = FastAPI(
     title="Data Middle Platform",
@@ -20,6 +20,7 @@ app.add_middleware(
 )
 
 app.include_router(categories.router, prefix="/api")
+app.include_router(items.router, prefix="/api")
 
 
 @app.get("/")
